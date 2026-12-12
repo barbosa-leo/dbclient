@@ -656,6 +656,57 @@ func (d *PostgresDriver) ExecuteQuery(ctx context.Context, creds domain.Connecti
 	}, nil
 }
 
+const syntaxErrorCode = "42601"
+
+// ValidateSQL relies on the Parse message of the extended protocol, which checks the syntax of any statement,
+// DDL included, without running it. Missing tables or columns surface only for statements Postgres analyzes on
+// Parse (DML), and are reported as warnings.
+func (d *PostgresDriver) ValidateSQL(ctx context.Context, creds domain.ConnectionCredentials, statements []string) ([]domain.SQLDiagnostic, error) {
+	validateCtx, cancel := context.WithTimeout(ctx, defaultQueryTimeout)
+	defer cancel()
+
+	conn, err := connectRaw(validateCtx, creds)
+	if err != nil {
+		return nil, enrichConnectionError(err, creds.Host)
+	}
+	defer conn.Close(validateCtx)
+
+	diagnostics := make([]domain.SQLDiagnostic, 0)
+	for i, statement := range statements {
+		_, err := conn.PgConn().Prepare(validateCtx, "", statement, nil)
+		if err == nil {
+			continue
+		}
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || isTechnicalFailure(pgErr.Code) {
+			return nil, err
+		}
+		severity := domain.SQLDiagnosticWarning
+		if pgErr.Code == syntaxErrorCode {
+			severity = domain.SQLDiagnosticError
+		}
+		diagnostics = append(diagnostics, domain.SQLDiagnostic{
+			Statement: i,
+			Position:  int(pgErr.Position),
+			Message:   pgErr.Message,
+			Code:      pgErr.Code,
+			Severity:  severity,
+		})
+	}
+	return diagnostics, nil
+}
+
+func isTechnicalFailure(code string) bool {
+	if len(code) < 2 {
+		return true
+	}
+	switch code[:2] {
+	case "08", "53", "57", "58", "XX":
+		return true
+	}
+	return false
+}
+
 func translateReadOnlyError(err error, readOnly bool) error {
 	var pgErr *pgconn.PgError
 	if readOnly && errors.As(err, &pgErr) && pgErr.Code == "42601" && strings.Contains(pgErr.Message, "multiple commands") {

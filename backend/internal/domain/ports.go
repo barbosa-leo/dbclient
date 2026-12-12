@@ -90,6 +90,7 @@ type DatabaseDriver interface {
 	GetObjectDefinition(ctx context.Context, creds ConnectionCredentials, schema, category, name string) (string, error)
 	DropObject(ctx context.Context, creds ConnectionCredentials, schema, category, name string) error
 	ExecuteQuery(ctx context.Context, creds ConnectionCredentials, sql string, limit int, readOnly bool) (QueryResult, error)
+	ValidateSQL(ctx context.Context, creds ConnectionCredentials, statements []string) ([]SQLDiagnostic, error)
 }
 
 type Dumper interface {

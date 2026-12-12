@@ -38,6 +38,8 @@ func writeDomainError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "Recurso não encontrado")
 	case errors.Is(err, domain.ErrConflict):
 		writeError(w, http.StatusConflict, err.Error())
+	case errors.Is(err, domain.ErrUnavailable):
+		writeError(w, http.StatusServiceUnavailable, err.Error())
 	case errors.Is(err, domain.ErrFileTooLarge):
 		writeError(w, http.StatusRequestEntityTooLarge, "O arquivo excede o tamanho máximo permitido")
 	default:

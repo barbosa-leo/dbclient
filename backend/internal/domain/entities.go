@@ -209,6 +209,21 @@ type QueryResult struct {
 	DurationMs   int64    `json:"durationMs"`
 }
 
+type SQLDiagnosticSeverity string
+
+const (
+	SQLDiagnosticError   SQLDiagnosticSeverity = "error"
+	SQLDiagnosticWarning SQLDiagnosticSeverity = "warning"
+)
+
+type SQLDiagnostic struct {
+	Statement int                   `json:"statement"`
+	Position  int                   `json:"position"`
+	Message   string                `json:"message"`
+	Code      string                `json:"code"`
+	Severity  SQLDiagnosticSeverity `json:"severity"`
+}
+
 type JobKind string
 
 const (

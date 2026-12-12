@@ -3,6 +3,7 @@ backend/web/dist/*
 frontend/node_modules
 frontend/.next
 frontend/out
+frontend/.test-build
 frontend/*.tsbuildinfo
 *.db
 *.db-*

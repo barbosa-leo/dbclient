@@ -8,11 +8,12 @@ import (
 )
 
 type QueryHandler struct {
-	executeQuery *query.ExecuteQuery
+	executeQuery  *query.ExecuteQuery
+	validateQuery *query.ValidateQuery
 }
 
-func NewQueryHandler(executeQuery *query.ExecuteQuery) *QueryHandler {
-	return &QueryHandler{executeQuery: executeQuery}
+func NewQueryHandler(executeQuery *query.ExecuteQuery, validateQuery *query.ValidateQuery) *QueryHandler {
+	return &QueryHandler{executeQuery: executeQuery, validateQuery: validateQuery}
 }
 
 func (h *QueryHandler) Execute(w http.ResponseWriter, r *http.Request) {
@@ -46,4 +47,32 @@ func (h *QueryHandler) Execute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (h *QueryHandler) Validate(w http.ResponseWriter, r *http.Request) {
+	user, _ := middleware.UserFromContext(r.Context())
+	connID, err := parsePathInt64(r, "id")
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	var body struct {
+		Statements []string `json:"statements"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "Payload inválido")
+		return
+	}
+
+	diagnostics, err := h.validateQuery.Execute(r.Context(), query.ValidateQueryInput{
+		Actor:        user,
+		ConnectionID: connID,
+		Statements:   body.Statements,
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"diagnostics": diagnostics})
 }

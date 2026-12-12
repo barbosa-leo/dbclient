@@ -101,6 +101,7 @@ func NewRouter(deps RouterDeps) http.Handler {
 	mux.Handle("POST /api/updates/seen", requireMember(deps.Updates.MarkSeen))
 
 	mux.Handle("POST /api/connections/{id}/query", requireRead(deps.Query.Execute))
+	mux.Handle("POST /api/connections/{id}/query/validate", requireRead(deps.Query.Validate))
 	mux.Handle("POST /api/connections/{id}/scripts", requireWrite(deps.Script.Run))
 
 	mux.Handle("POST /api/connections/{id}/dumps/export", requireRead(deps.Dump.Export))

@@ -5,7 +5,11 @@
     "changes": {
       "new": [
         "O editor SQL valida a sintaxe no PostgreSQL da conexão antes de executar: com erro de sintaxe nada roda, o ponto do erro fica sublinhado no editor e a mensagem mostra linha e coluna.",
-        "Confirmação antes de executar UPDATE ou DELETE sem WHERE e TRUNCATE, com a lista dos comandos afetados."
+        "Confirmação antes de executar UPDATE ou DELETE sem WHERE e TRUNCATE, com a lista dos comandos afetados.",
+        "Abas no Explorar: até 10 objetos abertos ao mesmo tempo, como tabelas, views e functions, cada um com seus filtros e edições. O botão + abre uma aba vazia e a opção Abrir em nova aba fica no botão direito da árvore; clicar em um objeto que já está aberto leva à aba dele.",
+        "As abas podem ser fechadas pelo X ou pelo botão direito: fechar uma, todas, todas à direita ou todas à esquerda.",
+        "As abas abertas são guardadas para cada conexão e voltam ao recarregar a página ou retornar à conexão.",
+        "Aviso antes de perder edições não salvas ao fechar ou trocar o conteúdo de uma aba, usar voltar ou avançar do navegador ou trocar de conexão. No celular, o Explorar continua sem abas."
       ],
       "improved": [
         "Tabela ou coluna inexistente aparece como aviso no editor SQL, sem impedir a execução.",

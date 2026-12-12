@@ -15,3 +15,6 @@ backend/.tmp
 .env.*
 !.env.example
 .DS_Store
+
+# Planos de desenvolvimento: ficam apenas no repositório local
+docs/plans/

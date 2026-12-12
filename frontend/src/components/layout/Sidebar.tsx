@@ -10,6 +10,7 @@ import { SidebarExplorer } from '@/components/layout/SidebarExplorer';
 import { isNavItemAllowed, navSections } from '@/components/layout/navigation';
 import { NavIcon } from '@/components/layout/NavIcon';
 import { useIsDesktop } from '@/components/layout/useIsDesktop';
+import { PANEL_RESIZE_LINE_CLASS } from '@/components/ui/resizeLine';
 import { UnreadDot } from '@/components/updates/UnreadDot';
 import { useUpdates } from '@/components/updates/UpdatesProvider';
 
@@ -253,9 +254,8 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
             aria-valuemax={MAX_EXPLORER_WIDTH_PCT}
             aria-valuenow={Math.round(explorerWidthPct)}
             onMouseDown={startResize}
-            className={`absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize transition-colors hover:bg-line-strong/60 ${
-              resizing ? 'bg-line-strong' : ''
-            }`}
+            data-active={resizing}
+            className={`absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize ${PANEL_RESIZE_LINE_CLASS} after:left-1/2 after:-translate-x-1/2`}
           />
         </aside>
       )}

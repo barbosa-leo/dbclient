@@ -7,6 +7,7 @@
   --bg-subtle: #dfdfe3;
   --border-line: #c4c4cc;
   --border-strong: #9696a0;
+  --panel-resize-line: var(--border-strong);
   --fg-primary: #18181b;
   --fg-secondary: #3f3f46;
   --fg-muted: #63636b;
@@ -33,6 +34,7 @@
   --bg-subtle: #1b1b1f;
   --border-line: #27272a;
   --border-strong: #3f3f46;
+  --panel-resize-line: #64646e;
   --fg-primary: #fafafa;
   --fg-secondary: #a1a1aa;
   --fg-muted: #71717a;
@@ -59,6 +61,7 @@
   --color-subtle: var(--bg-subtle);
   --color-line: var(--border-line);
   --color-line-strong: var(--border-strong);
+  --color-line-panel-resize: var(--panel-resize-line);
   --color-ink: var(--fg-primary);
   --color-ink-secondary: var(--fg-secondary);
   --color-ink-muted: var(--fg-muted);

@@ -331,7 +331,7 @@ export function SidebarExplorer() {
           type="button"
           onClick={() => setDatabaseOpen((prev) => !prev)}
           aria-expanded={databaseOpen}
-          className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2.5 text-left lg:py-1 font-mono text-xs text-ink-secondary transition-colors hover:bg-muted/70 hover:text-ink"
+          className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2.5 text-left lg:py-1 font-mono text-xs font-bold text-ink transition-colors hover:bg-muted/70 hover:text-ink"
         >
           <span className="flex items-center gap-1.5 truncate">
             <svg
@@ -354,7 +354,7 @@ export function SidebarExplorer() {
               stroke="currentColor"
               strokeWidth="1.5"
               aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+              className="h-3.5 w-3.5 shrink-0"
             >
               <ellipse cx="12" cy="5" rx="8" ry="3" />
               <path d="M4 5v7c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
@@ -408,7 +408,7 @@ export function SidebarExplorer() {
                       type="button"
                       onClick={() => toggleSchema(schema.name)}
                       aria-expanded={schemaOpen}
-                      className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-2 text-left lg:py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:bg-muted/70 hover:text-ink"
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-2 text-left lg:py-0.5 font-mono text-[11px] font-semibold text-ink transition-colors hover:bg-muted/70 hover:text-ink"
                     >
                       <span className="flex items-center gap-1.5 truncate">
                         <svg
@@ -461,7 +461,7 @@ export function SidebarExplorer() {
                                   type="button"
                                   onClick={() => toggleCategory(schema.name, category.key)}
                                   aria-expanded={categoryOpen}
-                                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-2 py-2 text-left lg:py-0.5 font-mono text-[11px] text-ink-secondary group-hover:text-ink"
+                                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-2 py-2 text-left lg:py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-ink-group group-hover:text-ink"
                                 >
                                   <svg
                                     viewBox="0 0 20 20"

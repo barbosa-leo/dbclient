@@ -11,6 +11,7 @@
   --fg-primary: #18181b;
   --fg-secondary: #3f3f46;
   --fg-muted: #63636b;
+  --tree-group-label: var(--fg-muted);
   --cta-bg: #18181b;
   --cta-bg-hover: #27272a;
   --cta-fg: #ededf0;
@@ -38,6 +39,7 @@
   --fg-primary: #fafafa;
   --fg-secondary: #a1a1aa;
   --fg-muted: #71717a;
+  --tree-group-label: #84848d;
   --cta-bg: #f4f4f5;
   --cta-bg-hover: #ffffff;
   --cta-fg: #09090b;
@@ -65,6 +67,7 @@
   --color-ink: var(--fg-primary);
   --color-ink-secondary: var(--fg-secondary);
   --color-ink-muted: var(--fg-muted);
+  --color-ink-group: var(--tree-group-label);
   --color-cta: var(--cta-bg);
   --color-cta-hover: var(--cta-bg-hover);
   --color-cta-fg: var(--cta-fg);

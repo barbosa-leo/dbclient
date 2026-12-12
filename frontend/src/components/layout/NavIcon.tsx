@@ -56,16 +56,22 @@ export function NavIcon({ name }: { name: NavIconName }) {
     case 'settings':
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-[18px] w-[18px] shrink-0">
-          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" strokeLinecap="round" />
-          <circle cx="15" cy="7" r="2" />
-          <circle cx="9" cy="17" r="2" />
+          <path
+            d="M10.33 4.32c.43-1.76 2.91-1.76 3.34 0a1.72 1.72 0 0 0 2.57 1.06c1.54-.94 3.3.82 2.37 2.37a1.72 1.72 0 0 0 1.06 2.57c1.76.43 1.76 2.91 0 3.34a1.72 1.72 0 0 0-1.06 2.57c.94 1.54-.82 3.3-2.37 2.37a1.72 1.72 0 0 0-2.57 1.06c-.43 1.76-2.91 1.76-3.34 0a1.72 1.72 0 0 0-2.57-1.06c-1.54.94-3.3-.82-2.37-2.37a1.72 1.72 0 0 0-1.06-2.57c-1.76-.43-1.76-2.91 0-3.34a1.72 1.72 0 0 0 1.06-2.57c-.94-1.54.82-3.3 2.37-2.37a1.72 1.72 0 0 0 2.57-1.06Z"
+            strokeLinejoin="round"
+          />
+          <circle cx="12" cy="12" r="3" />
         </svg>
       );
     case 'updates':
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-[18px] w-[18px] shrink-0">
-          <path d="M12 3v3M12 18v3M3 12h3M18 12h3" strokeLinecap="round" />
-          <path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2L12 8Z" strokeLinejoin="round" />
+          <rect x="3.5" y="8" width="17" height="4" rx="1" />
+          <path d="M5 12v7.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V12M12 8v12.5" strokeLinejoin="round" />
+          <path
+            d="M12 8C10.9 5.6 9.4 4 7.9 4.4c-1.3.3-1.4 2.2-.1 2.9.9.5 2.6.7 4.2.7ZM12 8c1.1-2.4 2.6-4 4.1-3.6 1.3.3 1.4 2.2.1 2.9-.9.5-2.6.7-4.2.7Z"
+            strokeLinejoin="round"
+          />
         </svg>
       );
   }

@@ -13,7 +13,8 @@ import { useIsDesktop } from '@/components/layout/useIsDesktop';
 import { UnreadDot } from '@/components/updates/UnreadDot';
 import { useUpdates } from '@/components/updates/UpdatesProvider';
 
-const MIN_EXPLORER_WIDTH_PCT = 20;
+const MIN_EXPLORER_WIDTH_PCT = 15;
+const DEFAULT_EXPLORER_WIDTH_PCT = 20;
 const MAX_EXPLORER_WIDTH_PCT = 35;
 
 function clampExplorerWidthPct(value: number): number {
@@ -50,7 +51,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const { user, isLocal, signOut } = useAuth();
   const { unreadVersions } = useUpdates();
   const [explorerDrawerOpen, setExplorerDrawerOpen] = useState(true);
-  const [explorerWidthPct, setExplorerWidthPct] = useState(MIN_EXPLORER_WIDTH_PCT);
+  const [explorerWidthPct, setExplorerWidthPct] = useState(DEFAULT_EXPLORER_WIDTH_PCT);
   const [resizing, setResizing] = useState(false);
   const explorerPaneRef = useRef<HTMLElement>(null);
 

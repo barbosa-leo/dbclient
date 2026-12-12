@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm';
 import { LocalSessionEnded } from '@/components/auth/LocalSessionEnded';
 import { ConnectionsProvider, useConnections } from '@/components/connections/ConnectionsProvider';
+import { ExplorerTabsProvider } from '@/components/explorer/tabs/ExplorerTabsProvider';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 import { UpdatesProvider } from '@/components/updates/UpdatesProvider';
@@ -65,7 +66,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <ConnectionsProvider>
       <UpdatesProvider>
-        <AppWorkspace>{children}</AppWorkspace>
+        <ExplorerTabsProvider>
+          <AppWorkspace>{children}</AppWorkspace>
+        </ExplorerTabsProvider>
       </UpdatesProvider>
     </ConnectionsProvider>
   );

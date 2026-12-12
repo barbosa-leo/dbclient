@@ -48,6 +48,7 @@ interface ResultTableProps {
   onSaveChanges?: (updates: CellUpdate[]) => Promise<void> | void;
   savingChanges?: boolean;
   onDeleteRows?: (rows: unknown[][]) => Promise<boolean>;
+  onDirtyChange?: (dirty: boolean) => void;
   maxHeight?: string;
 }
 
@@ -199,6 +200,7 @@ export function ResultTable({
   onSaveChanges,
   savingChanges = false,
   onDeleteRows,
+  onDirtyChange,
   maxHeight,
 }: ResultTableProps) {
   const fkByColumn = useMemo(() => {
@@ -235,6 +237,15 @@ export function ResultTable({
     setColumnWidths({});
     setConfirmingDelete(false);
   }, [result]);
+
+  const hasUnsavedEdits =
+    editingCell !== null || Object.values(pendingEdits).some((row) => Object.keys(row).length > 0);
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedEdits);
+  }, [hasUnsavedEdits, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   useEffect(() => {
     if (!confirmingDelete) return;

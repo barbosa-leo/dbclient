@@ -7,6 +7,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useActiveAccess } from '@/components/auth/useActiveAccess';
 import { useConnections } from '@/components/connections/ConnectionsProvider';
+import { CategoryIcon } from '@/components/explorer/CategoryIcon';
+import { useExplorerTabs } from '@/components/explorer/tabs/ExplorerTabsProvider';
+import { MAX_TABS } from '@/components/explorer/tabs/explorerTabs';
+import { useIsDesktop } from '@/components/layout/useIsDesktop';
 import {
   SCHEMA_CATEGORIES,
   dropObject,
@@ -32,6 +36,20 @@ interface ContextMenuState {
   schema: string;
   category: SchemaCategoryKey;
   itemName?: string;
+  itemQuery?: string;
+}
+
+const MENU_ITEM_HEIGHT = 30;
+const MENU_PADDING = 8;
+
+function isPlainLeftClick(e: ReactMouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
+
+function objectQuery(schemaName: string, category: SchemaCategoryKey, itemName: string): string {
+  const params = new URLSearchParams({ schema: schemaName, category });
+  params.set(category === 'tables' || category === 'views' ? 'table' : 'item', itemName);
+  return params.toString();
 }
 
 interface PendingDeleteState {
@@ -40,51 +58,14 @@ interface PendingDeleteState {
   name: string;
 }
 
-function CategoryIcon({ category }: { category: SchemaCategoryKey }) {
-  switch (category) {
-    case 'tables':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3 w-3 shrink-0 opacity-75">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M3 10h18M9 10v10" />
-        </svg>
-      );
-    case 'views':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3 w-3 shrink-0 opacity-75">
-          <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-          <circle cx="12" cy="12" r="2.5" />
-        </svg>
-      );
-    case 'procedures':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3 w-3 shrink-0 opacity-75">
-          <circle cx="12" cy="12" r="8" />
-          <path d="m10 9 5 3-5 3V9Z" strokeLinejoin="round" />
-        </svg>
-      );
-    case 'functions':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3 w-3 shrink-0 opacity-75">
-          <path d="M15 4c-2.5 0-3.5 1.5-3.5 4v8c0 2.5-1 4-3.5 4" strokeLinecap="round" />
-          <path d="M8.5 11h6" strokeLinecap="round" />
-        </svg>
-      );
-    case 'triggers':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3 w-3 shrink-0 opacity-75">
-          <path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" strokeLinejoin="round" />
-        </svg>
-      );
-  }
-}
-
 export function SidebarExplorer() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { canWrite: canEdit } = useActiveAccess();
   const { active, loading: connectionsLoading } = useConnections();
+  const isDesktop = useIsDesktop();
+  const explorerTabs = useExplorerTabs();
   const activeConnectionId = active?.id;
 
   const activeSchema = pathname.startsWith('/explorer') ? searchParams.get('schema') : null;
@@ -234,11 +215,19 @@ export function SidebarExplorer() {
     setContextMenu(null);
     setOpenSchemas((prev) => ({ ...prev, [schemaName]: true }));
     setOpenCategories((prev) => ({ ...prev, [`${schemaName}:${category}`]: true }));
-    router.push(
-      `/explorer?schema=${encodeURIComponent(schemaName)}&category=${encodeURIComponent(
-        category,
-      )}&create=1`,
-    );
+    const query = `schema=${encodeURIComponent(schemaName)}&category=${encodeURIComponent(
+      category,
+    )}&create=1`;
+    if (isDesktop) {
+      void explorerTabs.openInActive(query);
+      return;
+    }
+    router.push(`/explorer?${query}`);
+  }
+
+  function openInNewTab(query: string) {
+    setContextMenu(null);
+    explorerTabs.openInNew(query);
   }
 
   function requestDelete(schemaName: string, category: SchemaCategoryKey, itemName: string) {
@@ -267,7 +256,11 @@ export function SidebarExplorer() {
 
       setPendingDelete(null);
       notifyExplorerRefresh();
-      if (wasActiveObject) {
+      if (isDesktop) {
+        explorerTabs.forgetObject(
+          objectQuery(pendingDelete.schema, pendingDelete.category, pendingDelete.name),
+        );
+      } else if (wasActiveObject) {
         router.replace(`/explorer?schema=${encodeURIComponent(pendingDelete.schema)}`);
       }
     } catch (err) {
@@ -299,8 +292,9 @@ export function SidebarExplorer() {
     schemaName: string,
     category: SchemaCategoryKey,
     itemName: string,
+    itemQuery: string,
   ) {
-    if (!canEdit) return;
+    if (!canEdit && !isDesktop) return;
     e.preventDefault();
     e.stopPropagation();
     setContextMenu({
@@ -310,6 +304,7 @@ export function SidebarExplorer() {
       schema: schemaName,
       category,
       itemName,
+      itemQuery,
     });
   }
 
@@ -322,6 +317,12 @@ export function SidebarExplorer() {
   }
 
   const db = active.database;
+  const newTabAllowed =
+    contextMenu?.itemQuery !== undefined && explorerTabs.canOpenInNew(contextMenu.itemQuery);
+  const menuItemCount =
+    contextMenu?.type === 'item' ? (isDesktop ? 1 : 0) + (canEdit ? 2 : 0) : 1;
+  const limitNoteHeight = isDesktop && contextMenu?.type === 'item' && !newTabAllowed ? 14 : 0;
+  const menuHeight = menuItemCount * MENU_ITEM_HEIGHT + MENU_PADDING + limitNoteHeight;
 
   return (
     <div className="flex flex-col gap-px leading-tight">
@@ -330,7 +331,7 @@ export function SidebarExplorer() {
           type="button"
           onClick={() => setDatabaseOpen((prev) => !prev)}
           aria-expanded={databaseOpen}
-          className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2.5 text-left lg:py-1 font-mono text-xs text-ink-secondary transition-colors hover:bg-muted/70 hover:text-ink"
+          className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2.5 text-left lg:py-1 font-mono text-xs font-bold text-ink transition-colors hover:bg-muted/70 hover:text-ink"
         >
           <span className="flex items-center gap-1.5 truncate">
             <svg
@@ -353,7 +354,7 @@ export function SidebarExplorer() {
               stroke="currentColor"
               strokeWidth="1.5"
               aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+              className="h-3.5 w-3.5 shrink-0"
             >
               <ellipse cx="12" cy="5" rx="8" ry="3" />
               <path d="M4 5v7c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
@@ -407,7 +408,7 @@ export function SidebarExplorer() {
                       type="button"
                       onClick={() => toggleSchema(schema.name)}
                       aria-expanded={schemaOpen}
-                      className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-2 text-left lg:py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:bg-muted/70 hover:text-ink"
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-2 text-left lg:py-0.5 font-mono text-[11px] font-semibold text-ink transition-colors hover:bg-muted/70 hover:text-ink"
                     >
                       <span className="flex items-center gap-1.5 truncate">
                         <svg
@@ -460,7 +461,7 @@ export function SidebarExplorer() {
                                   type="button"
                                   onClick={() => toggleCategory(schema.name, category.key)}
                                   aria-expanded={categoryOpen}
-                                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-2 py-2 text-left lg:py-0.5 font-mono text-[11px] text-ink-secondary group-hover:text-ink"
+                                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-2 py-2 text-left lg:py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-ink-group group-hover:text-ink"
                                 >
                                   <svg
                                     viewBox="0 0 20 20"
@@ -533,19 +534,20 @@ export function SidebarExplorer() {
                                       (currentTab === 'structure' || currentTab === 'data')
                                         ? `&tab=${currentTab}`
                                         : '';
-                                    const href = isTabular
-                                      ? `/explorer?schema=${encodeURIComponent(
+                                    const query = isTabular
+                                      ? `schema=${encodeURIComponent(
                                           schema.name,
                                         )}&category=${encodeURIComponent(
                                           category.key,
                                         )}&table=${encodeURIComponent(item.name)}&kind=${
                                           item.kind ?? 'table'
                                         }${tabSuffix}`
-                                      : `/explorer?schema=${encodeURIComponent(
+                                      : `schema=${encodeURIComponent(
                                           schema.name,
                                         )}&category=${encodeURIComponent(
                                           category.key,
                                         )}&item=${encodeURIComponent(item.name)}`;
+                                    const href = `/explorer?${query}`;
 
                                     return (
                                       <li
@@ -556,6 +558,7 @@ export function SidebarExplorer() {
                                             schema.name,
                                             category.key,
                                             item.name,
+                                            query,
                                           )
                                         }
                                         className={`group flex items-center justify-between gap-1 rounded-md pr-1 transition-colors ${
@@ -566,6 +569,11 @@ export function SidebarExplorer() {
                                       >
                                         <Link
                                           href={href}
+                                          onClick={(e) => {
+                                            if (!isDesktop || !isPlainLeftClick(e)) return;
+                                            e.preventDefault();
+                                            void explorerTabs.openInActive(query);
+                                          }}
                                           aria-current={selected ? 'page' : undefined}
                                           className="flex min-w-0 flex-1 items-center px-2 py-2 font-mono lg:py-0.5 text-[11px]"
                                         >
@@ -632,8 +640,8 @@ export function SidebarExplorer() {
         <div
           role="menu"
           style={{
-            top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - 96)),
-            left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 200)),
+            top: Math.max(8, Math.min(contextMenu.y, window.innerHeight - menuHeight - 8)),
+            left: Math.max(8, Math.min(contextMenu.x, window.innerWidth - 220)),
           }}
           onClick={(e) => e.stopPropagation()}
           className="fixed z-50 min-w-[175px] rounded-lg border border-line bg-panel p-1 shadow-card"
@@ -659,49 +667,80 @@ export function SidebarExplorer() {
             </button>
           ) : (
             <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => navigateToCreate(contextMenu.schema, contextMenu.category)}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-ink transition-colors hover:bg-muted"
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 text-ink-secondary"
+              {isDesktop && contextMenu.itemQuery && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!newTabAllowed}
+                  title={newTabAllowed ? undefined : `Limite de ${MAX_TABS} abas`}
+                  onClick={() => contextMenu.itemQuery && openInNewTab(contextMenu.itemQuery)}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-ink transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent"
                 >
-                  <path d="M8 3.5v9M3.5 8h9" strokeLinecap="round" />
-                </svg>
-                <span>Nova {categorySingularLabels[contextMenu.category]}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() =>
-                  contextMenu.itemName &&
-                  requestDelete(contextMenu.schema, contextMenu.category, contextMenu.itemName)
-                }
-                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10"
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5"
-                >
-                  <path
-                    d="M3 4.5h10M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4.5 4.5l.5 8.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1l.5-8.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>Excluir {contextMenu.itemName}</span>
-              </button>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 text-ink-secondary"
+                  >
+                    <path d="M2.5 5.5v7a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-7M2.5 5.5V3.5a1 1 0 0 1 1-1h3l1.5 3h6" strokeLinejoin="round" />
+                  </svg>
+                  <span className="flex flex-col">
+                    <span>Abrir em nova aba</span>
+                    {!newTabAllowed && (
+                      <span className="text-[10px] font-normal">Limite de {MAX_TABS} abas</span>
+                    )}
+                  </span>
+                </button>
+              )}
+              {canEdit && (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => navigateToCreate(contextMenu.schema, contextMenu.category)}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-ink transition-colors hover:bg-muted"
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 text-ink-secondary"
+                    >
+                      <path d="M8 3.5v9M3.5 8h9" strokeLinecap="round" />
+                    </svg>
+                    <span>Nova {categorySingularLabels[contextMenu.category]}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() =>
+                      contextMenu.itemName &&
+                      requestDelete(contextMenu.schema, contextMenu.category, contextMenu.itemName)
+                    }
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10"
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5"
+                    >
+                      <path
+                        d="M3 4.5h10M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4.5 4.5l.5 8.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1l.5-8.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Excluir {contextMenu.itemName}</span>
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>,

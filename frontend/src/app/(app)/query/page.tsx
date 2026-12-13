@@ -8,6 +8,11 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { ResultTable } from '@/components/query/ResultTable';
 import { RowLimitSelector } from '@/components/query/RowLimitSelector';
 import { SqlEditor } from '@/components/query/SqlEditor';
+import { UnguardedWriteDialog } from '@/components/query/UnguardedWriteDialog';
+import { statementsOf, toEditorDiagnostics } from '@/components/query/sqlValidation';
+import type { EditorDiagnostic, RunRequest } from '@/components/query/sqlValidation';
+import { findUnguardedWrites } from '@/components/query/sqlWriteGuards';
+import type { UnguardedWrite } from '@/components/query/sqlWriteGuards';
 import { MIN_EDITOR_HEIGHT, useEditorLayout } from '@/components/query/useEditorLayout';
 import { useSqlDraft } from '@/components/query/useSqlDraft';
 import { ResizeHandle } from '@/components/ui/ResizeHandle';
@@ -16,10 +21,20 @@ import {
   calculateAutoRowLimit,
   clampRowLimit,
   executeQuery,
+  validateQuery,
 } from '@/services/query';
 import type { QueryResult } from '@/services/query';
 
 type QueryTab = 'result' | 'history';
+
+interface PendingConfirmation {
+  sql: string;
+  writes: UnguardedWrite[];
+}
+
+function describeDiagnostic(diagnostic: EditorDiagnostic): string {
+  return `Linha ${diagnostic.line}, coluna ${diagnostic.column}: ${diagnostic.message}`;
+}
 
 export default function QueryPage() {
   const { active } = useConnections();
@@ -33,6 +48,11 @@ export default function QueryPage() {
   const [limit, setLimit] = useState(MIN_ROW_LIMIT);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [validating, setValidating] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<EditorDiagnostic[]>([]);
+  const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
+  const sqlRef = useRef(sql);
+  sqlRef.current = sql;
   const [historyVersion, setHistoryVersion] = useState(0);
   const [metadataRevision, setMetadataRevision] = useState(0);
   const editorAreaRef = useRef<HTMLDivElement>(null);
@@ -84,13 +104,68 @@ export default function QueryPage() {
     }
   }
 
+  function changeSql(next: string) {
+    setSql(next);
+    if (diagnostics.length > 0) setDiagnostics([]);
+  }
+
+  // The editor checks the text with the database before running it: a syntax error blocks, missing objects only
+  // warn, and writes that would touch every row ask for confirmation. A failed check never runs the text.
+  async function validateAndRun(request: RunRequest) {
+    if (!active || !request.sql.trim()) return;
+    const doc = sqlRef.current;
+    const { ranges, texts } = statementsOf(request.sql);
+    if (texts.length === 0) return;
+    setValidating(true);
+    setError(null);
+    setDiagnostics([]);
+    setTab('result');
+    layout.expandResults();
+    try {
+      const response = await validateQuery(active.id, texts);
+      const found = toEditorDiagnostics(doc, request, ranges, response.diagnostics);
+      if (sqlRef.current === doc) setDiagnostics(found);
+      const errors = found.filter((diagnostic) => diagnostic.severity === 'error');
+      if (errors.length > 0) {
+        setError(`Erro de sintaxe. Nada foi executado.\n${errors.map(describeDiagnostic).join('\n')}`);
+        return;
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'Falha ao validar a consulta';
+      setError(`${reason}\nA consulta não foi executada.`);
+      return;
+    } finally {
+      setValidating(false);
+    }
+
+    const writes = findUnguardedWrites(request.sql);
+    if (writes.length > 0) {
+      setPendingConfirmation({ sql: request.sql, writes });
+      return;
+    }
+    await run(request.sql, limit, true);
+  }
+
   function showTab(next: QueryTab) {
     setTab(next);
     layout.expandResults();
   }
 
+  const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === 'warning');
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5">
+      {pendingConfirmation && (
+        <UnguardedWriteDialog
+          writes={pendingConfirmation.writes}
+          onCancel={() => setPendingConfirmation(null)}
+          onConfirm={() => {
+            const { sql: confirmedSql } = pendingConfirmation;
+            setPendingConfirmation(null);
+            void run(confirmedSql, limit, true);
+          }}
+        />
+      )}
       <PageHeader
         title="Editor SQL"
         description={
@@ -101,12 +176,14 @@ export default function QueryPage() {
       />
       <SqlEditor
         value={sql}
-        onChange={setSql}
+        onChange={changeSql}
         databaseName={active?.database ?? null}
         connectionId={active?.id ?? null}
         metadataRevision={metadataRevision}
-        onRun={(statement) => run(statement, limit, true)}
+        onRun={(request) => void validateAndRun(request)}
+        diagnostics={diagnostics}
         running={running}
+        validating={validating}
         disabled={!active}
         readOnly={readOnly}
         collapsed={editorCollapsed}
@@ -189,6 +266,16 @@ export default function QueryPage() {
                 {error}
               </pre>
             )}
+            {warnings.length > 0 && (
+              <div
+                role="status"
+                className="shrink-0 rounded-xl border border-line bg-panel px-4 py-2.5 font-mono text-[11px] text-ink-secondary"
+              >
+                {warnings.map((warning) => (
+                  <p key={`${warning.from}-${warning.message}`}>Aviso · {describeDiagnostic(warning)}</p>
+                ))}
+              </div>
+            )}
             {result ? (
               <>
                 <ResultTable
@@ -230,7 +317,7 @@ export default function QueryPage() {
             refreshKey={historyVersion}
             collapsible={false}
             fill
-            onReuse={(entry) => setSql(entry.sql ?? '')}
+            onReuse={(entry) => changeSql(entry.sql ?? '')}
           />
         </div>
       </div>

@@ -16,6 +16,7 @@ export interface TableStructureChanges {
 }
 
 interface TableStructureProps {
+  onDirtyChange?: (dirty: boolean) => void;
   columns: ColumnInfo[];
   foreignKeys?: ForeignKeyInfo[];
   indexes?: IndexInfo[];
@@ -115,6 +116,7 @@ export function TableStructure({
   onCreateIndex,
   onDeleteIndex,
   savingChanges = false,
+  onDirtyChange,
 }: TableStructureProps) {
   const [activeSection, setActiveSection] = useState<'columns' | 'foreign_keys' | 'indexes'>('columns');
   const [showAddFkModal, setShowAddFkModal] = useState(false);
@@ -150,6 +152,20 @@ export function TableStructure({
     setAddedColumns([]);
     setDeletedRows({});
   }, [columns]);
+
+  const hasUnsavedEdits =
+    editingCell !== null ||
+    addedColumns.length > 0 ||
+    Object.values(deletedRows).some(Boolean) ||
+    Object.entries(pendingEdits).some(
+      ([idxStr, patch]) => !deletedRows[Number(idxStr)] && Object.keys(patch).length > 0,
+    );
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedEdits);
+  }, [hasUnsavedEdits, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   if (columns.length === 0 && addedColumns.length === 0) {
     return (

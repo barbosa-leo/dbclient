@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/components/ui/Button';
 import { MAX_SQL_LENGTH } from '@/services/query';
 import { SqlAutocompleteEditor } from './SqlAutocompleteEditor';
+import type { EditorDiagnostic, RunRequest } from './sqlValidation';
 
 interface SqlEditorProps {
   value: string;
@@ -9,8 +10,10 @@ interface SqlEditorProps {
   databaseName: string | null;
   connectionId: number | null;
   metadataRevision: number;
-  onRun: (statement: string) => void;
+  onRun: (request: RunRequest) => void;
+  diagnostics: EditorDiagnostic[];
   running: boolean;
+  validating: boolean;
   disabled: boolean;
   readOnly: boolean;
   collapsed: boolean;
@@ -28,7 +31,9 @@ export function SqlEditor({
   connectionId,
   metadataRevision,
   onRun,
+  diagnostics,
   running,
+  validating,
   disabled,
   readOnly,
   collapsed,
@@ -100,10 +105,10 @@ export function SqlEditor({
 
           <Button
             size="sm"
-            onClick={() => onRun(value)}
-            disabled={disabled || running || !value.trim()}
+            onClick={() => onRun({ sql: value, offset: 0 })}
+            disabled={disabled || running || validating || !value.trim()}
           >
-            {running ? 'Executando...' : 'Executar'}
+            {validating ? 'Validando...' : running ? 'Executando...' : 'Executar'}
           </Button>
         </div>
       </div>
@@ -118,9 +123,10 @@ export function SqlEditor({
             <SqlAutocompleteEditor
               value={value}
               onChange={onChange}
-              onRun={(statement) => {
-                if (!running) onRun(statement);
+              onRun={(request) => {
+                if (!running && !validating) onRun(request);
               }}
+              diagnostics={diagnostics}
               connectionId={connectionId}
               metadataRevision={metadataRevision}
               disabled={disabled}

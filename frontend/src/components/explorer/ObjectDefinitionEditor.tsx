@@ -14,6 +14,7 @@ interface ObjectDefinitionEditorProps {
   onSave?: (sql: string) => Promise<void> | void;
   saving?: boolean;
   savedMessage?: string | null;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function ObjectDefinitionEditor({
@@ -25,6 +26,7 @@ export function ObjectDefinitionEditor({
   onSave,
   saving = false,
   savedMessage = null,
+  onDirtyChange,
 }: ObjectDefinitionEditorProps) {
   const [draft, setDraft] = useState(definition);
 
@@ -37,6 +39,15 @@ export function ObjectDefinitionEditor({
     isEditable &&
     draft.trim().length > 0 &&
     (isNewTemplate || draft.trim() !== definition.trim());
+  // A new-object template counts as changed only once the user edits it, not just because it can be saved.
+  const hasUnsavedEdits = isEditable && draft.trim() !== definition.trim();
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedEdits);
+  }, [hasUnsavedEdits, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
   const canRefresh = Boolean(onRefresh) && !isNewTemplate && !refreshing && !saving;
   const canSaveOrCancel = isEditable && hasChanges && !saving;
   const nearLimit = draft.length >= MAX_SQL_LENGTH * 0.9;

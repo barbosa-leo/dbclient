@@ -116,6 +116,7 @@ func main() {
 	dropObjectUC := explorer.NewDropObject(resolveCredsUC, pgDriver)
 
 	executeQueryUC := query.NewExecuteQuery(resolveCredsUC, pgDriver, recordExecutionUC, logger)
+	validateQueryUC := query.NewValidateQuery(resolveCredsUC, pgDriver)
 	runScriptUC := script.NewRunScript(resolveCredsUC, pgDumper, files, jobManager, settingsRepo, recordExecutionUC, logger)
 	exportDumpUC := dump.NewExportDump(resolveCredsUC, pgDumper, files, jobManager, settingsRepo, logger)
 	importDumpUC := dump.NewImportDump(resolveCredsUC, pgDumper, files, jobManager, settingsRepo, logger)
@@ -145,7 +146,7 @@ func main() {
 		Environments:  handler.NewEnvironmentHandler(listEnvironmentsUC, createEnvironmentUC, deleteEnvironmentUC),
 		Connections:   handler.NewConnectionHandler(listConnectionsUC, createConnectionUC, updateConnectionUC, deleteConnectionUC, testConnectionUC),
 		Explorer:      handler.NewExplorerHandler(listSchemasUC, listColumnsUC, describeTableUC, getObjectDefUC, dropObjectUC),
-		Query:         handler.NewQueryHandler(executeQueryUC),
+		Query:         handler.NewQueryHandler(executeQueryUC, validateQueryUC),
 		Script:        handler.NewScriptHandler(runScriptUC, getSettingsUC),
 		Dump:          handler.NewDumpHandler(exportDumpUC, importDumpUC, jobManager, getSettingsUC),
 		LocalAuth:     newLocalAuth(cfg, userRepo, sessionRepo, hasher),

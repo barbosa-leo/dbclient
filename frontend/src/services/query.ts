@@ -45,3 +45,20 @@ export function executeQuery(
     }),
   });
 }
+
+export type SqlDiagnosticSeverity = 'error' | 'warning';
+
+export interface SqlDiagnostic {
+  statement: number;
+  position: number;
+  message: string;
+  code: string;
+  severity: SqlDiagnosticSeverity;
+}
+
+export function validateQuery(connectionId: number, statements: string[]) {
+  return apiRequest<{ diagnostics: SqlDiagnostic[] }>(`/connections/${connectionId}/query/validate`, {
+    method: 'POST',
+    body: JSON.stringify({ statements }),
+  });
+}

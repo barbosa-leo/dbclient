@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useConnections } from '@/components/connections/ConnectionsProvider';
+import { useExplorerTabs } from '@/components/explorer/tabs/ExplorerTabsProvider';
 
 export function ConnectionSelector() {
   const {
@@ -14,6 +15,7 @@ export function ConnectionSelector() {
     active,
     accessConnection,
   } = useConnections();
+  const { confirmDiscardAll } = useExplorerTabs();
 
   const [selectedConnectionId, setSelectedConnectionId] = useState<string>(
     active ? String(active.id) : '',
@@ -41,6 +43,7 @@ export function ConnectionSelector() {
 
   async function handleConnect() {
     if (!targetConnection) return;
+    if (!(await confirmDiscardAll())) return;
     setConnecting(true);
     try {
       await accessConnection(targetConnection);

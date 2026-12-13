@@ -10,6 +10,7 @@ var (
 	ErrForbidden        = errors.New("forbidden")
 	ErrPasswordRequired = errors.New("password change required")
 	ErrFileTooLarge     = errors.New("file exceeds maximum allowed size")
+	ErrUnavailable      = errors.New("service unavailable")
 )
 
 type ValidationError struct {
@@ -58,4 +59,20 @@ func (e ForbiddenError) Unwrap() error {
 
 func NewForbiddenError(message string) error {
 	return ForbiddenError{Message: message}
+}
+
+type UnavailableError struct {
+	Message string
+}
+
+func (e UnavailableError) Error() string {
+	return e.Message
+}
+
+func (e UnavailableError) Unwrap() error {
+	return ErrUnavailable
+}
+
+func NewUnavailableError(message string) error {
+	return UnavailableError{Message: message}
 }

@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,7 +39,8 @@ type queryCall struct {
 }
 
 type fakeDriver struct {
-	queries []queryCall
+	queries     []queryCall
+	validations []string
 }
 
 func (f *fakeDriver) Ping(ctx context.Context, creds domain.ConnectionCredentials) error {
@@ -78,6 +81,20 @@ func (f *fakeDriver) GetObjectDefinition(ctx context.Context, creds domain.Conne
 
 func (f *fakeDriver) DropObject(ctx context.Context, creds domain.ConnectionCredentials, schema, category, name string) error {
 	return nil
+}
+
+func (f *fakeDriver) ValidateSQL(ctx context.Context, creds domain.ConnectionCredentials, statements []string) ([]domain.SQLDiagnostic, error) {
+	f.validations = append(f.validations, creds.Username)
+	diagnostics := make([]domain.SQLDiagnostic, 0)
+	for i, statement := range statements {
+		switch {
+		case statement == "OFFLINE":
+			return nil, errors.New("connection refused")
+		case strings.HasPrefix(statement, "SELEC "):
+			diagnostics = append(diagnostics, domain.SQLDiagnostic{Statement: i, Position: 1, Code: "42601", Severity: domain.SQLDiagnosticError, Message: "syntax error"})
+		}
+	}
+	return diagnostics, nil
 }
 
 func (f *fakeDriver) ExecuteQuery(ctx context.Context, creds domain.ConnectionCredentials, sql string, limit int, readOnly bool) (domain.QueryResult, error) {
@@ -183,7 +200,7 @@ func newTestRouter(t *testing.T, drv *fakeDriver) http.Handler {
 			explorer.NewGetObjectDefinition(resolveUC, drv),
 			explorer.NewDropObject(resolveUC, drv),
 		),
-		Query:  handler.NewQueryHandler(query.NewExecuteQuery(resolveUC, drv, recordExecutionUC, logger)),
+		Query:  handler.NewQueryHandler(query.NewExecuteQuery(resolveUC, drv, recordExecutionUC, logger), query.NewValidateQuery(resolveUC, drv)),
 		Script: handler.NewScriptHandler(script.NewRunScript(resolveUC, dmp, files, jobs, settingsRepo, recordExecutionUC, logger), getSettingsUC),
 		Dump: handler.NewDumpHandler(
 			dump.NewExportDump(resolveUC, dmp, files, jobs, settingsRepo, logger),

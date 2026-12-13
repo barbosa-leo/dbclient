@@ -6,7 +6,7 @@ export interface StatementRange {
 const DOLLAR_TAG = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/;
 const IDENTIFIER_CHAR = /[A-Za-z0-9_$]/;
 
-function skipQuoted(sql: string, start: number, quote: string, backslashEscapes = false): number {
+export function skipQuoted(sql: string, start: number, quote: string, backslashEscapes = false): number {
   let i = start + 1;
   while (i < sql.length) {
     if (backslashEscapes && sql[i] === '\\') {

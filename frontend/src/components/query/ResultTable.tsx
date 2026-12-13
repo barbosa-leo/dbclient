@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ForeignKeyInfo } from '@/services/explorer';
 import type { QueryResult } from '@/services/query';
+import { RESIZE_LINE_CLASS } from '@/components/ui/resizeLine';
 
 const DEFAULT_COLUMN_WIDTH = 150;
 const MIN_COLUMN_WIDTH = 50;
@@ -48,6 +49,7 @@ interface ResultTableProps {
   onSaveChanges?: (updates: CellUpdate[]) => Promise<void> | void;
   savingChanges?: boolean;
   onDeleteRows?: (rows: unknown[][]) => Promise<boolean>;
+  onDirtyChange?: (dirty: boolean) => void;
   maxHeight?: string;
 }
 
@@ -199,6 +201,7 @@ export function ResultTable({
   onSaveChanges,
   savingChanges = false,
   onDeleteRows,
+  onDirtyChange,
   maxHeight,
 }: ResultTableProps) {
   const fkByColumn = useMemo(() => {
@@ -224,6 +227,8 @@ export function ResultTable({
   const copyMenuRef = useRef<HTMLDivElement>(null);
   const headerRefs = useRef<Record<string, HTMLTableCellElement | null>>({});
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  // Keeps the resize line visible while dragging, even when the pointer leaves the handle.
+  const [resizingColumn, setResizingColumn] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletingRows, setDeletingRows] = useState(false);
 
@@ -235,6 +240,15 @@ export function ResultTable({
     setColumnWidths({});
     setConfirmingDelete(false);
   }, [result]);
+
+  const hasUnsavedEdits =
+    editingCell !== null || Object.values(pendingEdits).some((row) => Object.keys(row).length > 0);
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedEdits);
+  }, [hasUnsavedEdits, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   useEffect(() => {
     if (!confirmingDelete) return;
@@ -327,6 +341,7 @@ export function ResultTable({
     }
     const startWidth = snapshot[column] ?? minWidthForColumn(column);
     setColumnWidths(snapshot);
+    setResizingColumn(column);
 
     function handleMove(moveEvent: PointerEvent) {
       const min = minWidthForColumn(column) + (fkByColumn.has(column) ? 28 : 0);
@@ -337,6 +352,8 @@ export function ResultTable({
     function handleUp() {
       document.removeEventListener('pointermove', handleMove);
       document.removeEventListener('pointerup', handleUp);
+      document.removeEventListener('pointercancel', handleUp);
+      setResizingColumn(null);
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
     }
@@ -345,6 +362,7 @@ export function ResultTable({
     document.body.style.userSelect = 'none';
     document.addEventListener('pointermove', handleMove);
     document.addEventListener('pointerup', handleUp);
+    document.addEventListener('pointercancel', handleUp);
   }
 
   function cycleSort(column: string) {
@@ -746,7 +764,8 @@ export function ResultTable({
                       aria-label={`Redimensionar coluna ${column}`}
                       onPointerDown={(e) => startColumnResize(e, column)}
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-0 z-10 h-full w-1.5 cursor-col-resize touch-none transition-colors hover:bg-line-strong"
+                      data-active={resizingColumn === column}
+                      className={`absolute right-0 top-0 z-10 h-full w-1.5 cursor-col-resize touch-none ${RESIZE_LINE_CLASS} after:right-0`}
                     />
                     <div className="flex items-center justify-between gap-2">
                       {onFilterChange ? (
